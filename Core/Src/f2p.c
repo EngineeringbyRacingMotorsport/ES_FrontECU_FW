@@ -102,8 +102,8 @@ void Get_Speed(volatile DICCP_t *DICCP){
 	};
 };
 
-#define PRECHARGE_TIMEOUT_MS 5000   // Temps màxim per tancar l'AIR+ després d'entrar a P
-#define PRECHARGE_CONFIRM_MS 6000   // Temps màxim per arribar a T (AIR+ tancat però sense confirmar T)
+#define PRECHARGE_TIMEOUT_MS 2000   // Temps màxim per tancar l'AIR+ després d'entrar a P
+#define PRECHARGE_CONFIRM_MS 3000   // Temps màxim per arribar a T (AIR+ tancat però sense confirmar T)
 
 // Calcula la fase del vehicle (FpSTAphase): I -> P -> T -> R.
 // Només llegeix FpDIGr2d: el R2D el decideix R2D(), aquí només el reflectim.
@@ -121,14 +121,13 @@ void get_vehicle_phase(volatile DICCP_t *DICCP)
 	uint8_t sairn  = DICCP->TpDIGsairn;
 	uint8_t hv     = DICCP->ApTHRhv;   // Referència d'alta tensió: només HVAB
 	uint8_t sdc    = DICCP->DpSDC;
-	uint8_t tsoff  = DICCP->FpINTtsoff;
 	uint8_t r2d    = DICCP->FpDIGr2d;
 	__set_PRIMASK(primask);
 
 	uint8_t old_phase = phase;
 
 	// any -> I: SDC obert o TS-off premut
-	if (sdc == 0 || tsoff == 1) {
+	if (sdc == 0 || hv == 0) {
 		phase = PHASE_I;
 	}
 	else {
@@ -191,5 +190,5 @@ void get_vehicle_phase(volatile DICCP_t *DICCP)
 		precharge_timed_out = 0;
 	}
 
-	DICCP->FpSTAphase = phase;
+	DICCP->FpDIGphase = phase;
 }

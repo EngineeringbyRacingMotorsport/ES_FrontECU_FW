@@ -151,7 +151,7 @@ typedef struct {
 	uint8_t  FpINTtsoff	   ;
 	uint16_t FpSHU         ;
 	uint8_t  FpINTrefrion  ;
-	uint8_t  FpSTAphase    ;
+	uint8_t  FpDIGphase    ;
 	float    FpANLlv;
 
 	/* ================ HVDB ================ */

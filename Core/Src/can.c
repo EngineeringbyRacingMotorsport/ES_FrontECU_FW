@@ -36,7 +36,7 @@ void CAN_Msg_Maker(volatile DICCP_t *DICCP, uint8_t *Msg1, uint8_t *Msg2, uint8_
 	Msg1[4] |= ((DICCP->FpANLRspeed)&0xFF);
 	Msg1[5] |= ((DICCP->FpANLLspeed>>8) & 0xFF);
 	Msg1[6] |= ((DICCP->FpANLLspeed) & 0xFF);
-
+	Msg1[7] |= ((DICCP->FpANLlv) & 0xFF);
 
 	/*---------------MISSATGE 2----------------*/
 	Msg2[0] |= ((DICCP->FpINTtsoff   & 0x01) << 0);
@@ -44,7 +44,7 @@ void CAN_Msg_Maker(volatile DICCP_t *DICCP, uint8_t *Msg1, uint8_t *Msg2, uint8_
 	Msg2[0] |= ((DICCP->FpINTr2d     & 0x01) << 2);
 	Msg2[0] |= ((DICCP->FpINTmenu    & 0x01) << 3);
 	Msg2[0] |= ((DICCP->FpDIGmicrosd & 0x01) << 4);
-	Msg2[0] |= ((DICCP->FpSTAphase   & 0x07) << 5);
+	Msg2[0] |= ((DICCP->FpDIGphase   & 0x07) << 5);
 
 	Msg2[1] |= ((DICCP->FpSDCinertia & 0x01) << 0);
 	Msg2[1] |= ((DICCP->FpSDCbots    & 0x01) << 1);
