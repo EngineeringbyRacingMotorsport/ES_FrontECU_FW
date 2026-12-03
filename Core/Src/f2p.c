@@ -115,7 +115,7 @@ void get_vehicle_phase(volatile DICCP_t *DICCP)
 	// Còpia coherent de les entrades: la interrupció de CAN no les pot canviar a mitja lectura
 	uint32_t primask = __get_PRIMASK();
 	__disable_irq();
-	uint8_t phase  = DICCP->FpSTAphase;
+	uint8_t phase  = DICCP->FpDIGphase;
 	uint8_t spre   = DICCP->TpDIGspre;
 	uint8_t sairp  = DICCP->TpDIGsairp;
 	uint8_t sairn  = DICCP->TpDIGsairn;

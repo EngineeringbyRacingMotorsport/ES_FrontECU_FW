@@ -59,6 +59,7 @@ void CAN_Msg_Maker(volatile DICCP_t *DICCP, uint8_t *Msg1, uint8_t *Msg2, uint8_
 	Msg2[3] |= ((DICCP->FpSHU      & 0x00FF) << 0);
 	Msg2[4] |= ((DICCP->FpSHU      & 0xFF00) >> 8);
 
+	/*---------------MISSATGE 3----------------*/
 	Msg3[0] = 0x90;
 	Msg3[1] = ((DICCP->FpANLRpot      & 0x00FF) << 0);
 	Msg3[2] = ((DICCP->FpANLRpot      & 0xFF00) >> 8);
@@ -140,7 +141,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
             {
             	if ((RxData[0] & 0xFF) == 2)
             	{
-            		DICCP.FpANLlv = ((RxData[2] & 0xFF)*0.2f);
+            		DICCP.FpANLlv = RxData[2];
             	}
             }
             if (RxHeader.Identifier == 0x103)

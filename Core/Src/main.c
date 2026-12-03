@@ -173,7 +173,7 @@ int main(void)
 
 	  if((HAL_GetTick() - LastCANSendTime) >= 10)
 	  	  {
-		  	  CAN_Send(&hfdcan1, 0x100, Msg1, 5);
+		  	  CAN_Send(&hfdcan1, 0x100, Msg1, 8);
 
 		  	  CAN_Send(&hfdcan1, 0x101, Msg2, 8);
 

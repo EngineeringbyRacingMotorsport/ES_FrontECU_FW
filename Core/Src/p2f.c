@@ -1,10 +1,10 @@
 #include "p2f.h"
 #include <stdio.h>
+#include <string.h>
 #include "i2c-lcd.h"
 
 static uint8_t  switch_state_r = 0;                     // Estat en el que es troba el r2d
 static uint32_t temp_R2D = 0;
-static uint32_t latch_start_time = 0;
 
 void PLC(volatile DICCP_t *DICCP)
 {
@@ -178,7 +178,7 @@ void Display(volatile DICCF_t *DICCF, volatile DICCP_t *DICCP){
     lcd_send_string(buffer);
 
     lcd_send_cmd(0x80 | (0x00 + 14));
-    sprintf(buffer, "%05.2fV", DICCP->FpANLlv);
+    sprintf(buffer, "%05.2fV", DICCP->FpANLlv*0.2f);
     lcd_send_string(buffer);
 
 

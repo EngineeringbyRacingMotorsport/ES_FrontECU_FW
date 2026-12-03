@@ -152,7 +152,7 @@ typedef struct {
 	uint16_t FpSHU         ;
 	uint8_t  FpINTrefrion  ;
 	uint8_t  FpDIGphase    ;
-	float    FpANLlv;
+	uint8_t  FpANLlv       ; // 0.2 V/bit
 
 	/* ================ HVDB ================ */
 	uint8_t  DpSDC		   ;
