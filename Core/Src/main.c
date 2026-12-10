@@ -171,7 +171,7 @@ int main(void)
 	  CAN_Msg_Maker(&DICCP, Msg1, Msg2, Msg3);
 
 
-	  if((HAL_GetTick() - LastCANSendTime) >= 10)
+	  if((HAL_GetTick() - LastCANSendTime) >= 100)
 	  	  {
 		  	  CAN_Send(&hfdcan1, 0x100, Msg1, 8);
 
@@ -194,7 +194,6 @@ int main(void)
 	  PLC(&DICCP);
 
 	  Display(&DICCF, &DICCP);
-
 
   }
   /* USER CODE END 3 */

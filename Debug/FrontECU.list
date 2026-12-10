@@ -39,13 +39,13 @@ Idx Name          Size      VMA       LMA       File off  Algn
                   CONTENTS, READONLY, DEBUGGING, OCTETS
  17 .debug_line   0001c230  00000000  00000000  000573f9  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 18 .debug_str    00116eb2  00000000  00000000  00073629  2**0
+ 18 .debug_str    00116e8c  00000000  00000000  00073629  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 19 .comment      00000043  00000000  00000000  0018a4db  2**0
+ 19 .comment      00000043  00000000  00000000  0018a4b5  2**0
                   CONTENTS, READONLY
- 20 .debug_frame  00007a90  00000000  00000000  0018a520  2**2
+ 20 .debug_frame  00007a90  00000000  00000000  0018a4f8  2**2
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 21 .debug_line_str 00000066  00000000  00000000  00191fb0  2**0
+ 21 .debug_line_str 0000006c  00000000  00000000  00191f88  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
 
 Disassembly of section .text:
@@ -1697,6 +1697,7 @@ void CAN_Msg_Maker(volatile DICCP_t *DICCP, uint8_t *Msg1, uint8_t *Msg2, uint8_
  8001290:	b2d2      	uxtb	r2, r2
  8001292:	701a      	strb	r2, [r3, #0]
 
+	/*---------------MISSATGE 3----------------*/
 	Msg3[0] = 0x90;
  8001294:	683b      	ldr	r3, [r7, #0]
  8001296:	2290      	movs	r2, #144	@ 0x90
@@ -3198,33 +3199,48 @@ __STATIC_FORCEINLINE void __set_PRIMASK(uint32_t priMask)
  8001d7c:	20000200 	.word	0x20000200
 
 08001d80 <lcd_send_cmd>:
+extern I2C_HandleTypeDef hi2c2;  // change your handler here accordingly
+
+#define SLAVE_ADDRESS_LCD 0x4E // change this according to ur setup
+
+void lcd_send_cmd (char cmd)
+{
  8001d80:	b580      	push	{r7, lr}
  8001d82:	b086      	sub	sp, #24
  8001d84:	af02      	add	r7, sp, #8
  8001d86:	4603      	mov	r3, r0
  8001d88:	71fb      	strb	r3, [r7, #7]
+  char data_u, data_l;
+	uint8_t data_t[4];
+	data_u = (cmd&0xf0);
  8001d8a:	79fb      	ldrb	r3, [r7, #7]
  8001d8c:	f023 030f 	bic.w	r3, r3, #15
  8001d90:	73fb      	strb	r3, [r7, #15]
+	data_l = ((cmd<<4)&0xf0);
  8001d92:	79fb      	ldrb	r3, [r7, #7]
  8001d94:	011b      	lsls	r3, r3, #4
  8001d96:	73bb      	strb	r3, [r7, #14]
+	data_t[0] = data_u|0x0C;  //en=1, rs=0
  8001d98:	7bfb      	ldrb	r3, [r7, #15]
  8001d9a:	f043 030c 	orr.w	r3, r3, #12
  8001d9e:	b2db      	uxtb	r3, r3
  8001da0:	723b      	strb	r3, [r7, #8]
+	data_t[1] = data_u|0x08;  //en=0, rs=0
  8001da2:	7bfb      	ldrb	r3, [r7, #15]
  8001da4:	f043 0308 	orr.w	r3, r3, #8
  8001da8:	b2db      	uxtb	r3, r3
  8001daa:	727b      	strb	r3, [r7, #9]
+	data_t[2] = data_l|0x0C;  //en=1, rs=0
  8001dac:	7bbb      	ldrb	r3, [r7, #14]
  8001dae:	f043 030c 	orr.w	r3, r3, #12
  8001db2:	b2db      	uxtb	r3, r3
  8001db4:	72bb      	strb	r3, [r7, #10]
+	data_t[3] = data_l|0x08;  //en=0, rs=0
  8001db6:	7bbb      	ldrb	r3, [r7, #14]
  8001db8:	f043 0308 	orr.w	r3, r3, #8
  8001dbc:	b2db      	uxtb	r3, r3
  8001dbe:	72fb      	strb	r3, [r7, #11]
+	HAL_I2C_Master_Transmit (&hi2c2, SLAVE_ADDRESS_LCD,(uint8_t *) data_t, 4, 100);
  8001dc0:	f107 0208 	add.w	r2, r7, #8
  8001dc4:	2364      	movs	r3, #100	@ 0x64
  8001dc6:	9300      	str	r3, [sp, #0]
@@ -3232,6 +3248,7 @@ __STATIC_FORCEINLINE void __set_PRIMASK(uint32_t priMask)
  8001dca:	214e      	movs	r1, #78	@ 0x4e
  8001dcc:	4803      	ldr	r0, [pc, #12]	@ (8001ddc <lcd_send_cmd+0x5c>)
  8001dce:	f004 fc39 	bl	8006644 <HAL_I2C_Master_Transmit>
+}
  8001dd2:	bf00      	nop
  8001dd4:	3710      	adds	r7, #16
  8001dd6:	46bd      	mov	sp, r7
@@ -3240,33 +3257,46 @@ __STATIC_FORCEINLINE void __set_PRIMASK(uint32_t priMask)
  8001ddc:	20000334 	.word	0x20000334
 
 08001de0 <lcd_send_data>:
+
+
+void lcd_send_data (char data)
+{
  8001de0:	b580      	push	{r7, lr}
  8001de2:	b086      	sub	sp, #24
  8001de4:	af02      	add	r7, sp, #8
  8001de6:	4603      	mov	r3, r0
  8001de8:	71fb      	strb	r3, [r7, #7]
+	char data_u, data_l;
+	uint8_t data_t[4];
+	data_u = (data&0xf0);
  8001dea:	79fb      	ldrb	r3, [r7, #7]
  8001dec:	f023 030f 	bic.w	r3, r3, #15
  8001df0:	73fb      	strb	r3, [r7, #15]
+	data_l = ((data<<4)&0xf0);
  8001df2:	79fb      	ldrb	r3, [r7, #7]
  8001df4:	011b      	lsls	r3, r3, #4
  8001df6:	73bb      	strb	r3, [r7, #14]
+	data_t[0] = data_u|0x0D;  //en=1, rs=1
  8001df8:	7bfb      	ldrb	r3, [r7, #15]
  8001dfa:	f043 030d 	orr.w	r3, r3, #13
  8001dfe:	b2db      	uxtb	r3, r3
  8001e00:	723b      	strb	r3, [r7, #8]
+	data_t[1] = data_u|0x09;  //en=0, rs=1
  8001e02:	7bfb      	ldrb	r3, [r7, #15]
  8001e04:	f043 0309 	orr.w	r3, r3, #9
  8001e08:	b2db      	uxtb	r3, r3
  8001e0a:	727b      	strb	r3, [r7, #9]
+	data_t[2] = data_l|0x0D;  //en=1, rs=1
  8001e0c:	7bbb      	ldrb	r3, [r7, #14]
  8001e0e:	f043 030d 	orr.w	r3, r3, #13
  8001e12:	b2db      	uxtb	r3, r3
  8001e14:	72bb      	strb	r3, [r7, #10]
+	data_t[3] = data_l|0x09;  //en=0, rs=1
  8001e16:	7bbb      	ldrb	r3, [r7, #14]
  8001e18:	f043 0309 	orr.w	r3, r3, #9
  8001e1c:	b2db      	uxtb	r3, r3
  8001e1e:	72fb      	strb	r3, [r7, #11]
+	HAL_I2C_Master_Transmit (&hi2c2, SLAVE_ADDRESS_LCD,(uint8_t *) data_t, 4, 100);
  8001e20:	f107 0208 	add.w	r2, r7, #8
  8001e24:	2364      	movs	r3, #100	@ 0x64
  8001e26:	9300      	str	r3, [sp, #0]
@@ -3274,6 +3304,7 @@ __STATIC_FORCEINLINE void __set_PRIMASK(uint32_t priMask)
  8001e2a:	214e      	movs	r1, #78	@ 0x4e
  8001e2c:	4803      	ldr	r0, [pc, #12]	@ (8001e3c <lcd_send_data+0x5c>)
  8001e2e:	f004 fc09 	bl	8006644 <HAL_I2C_Master_Transmit>
+}
  8001e32:	bf00      	nop
  8001e34:	3710      	adds	r7, #16
  8001e36:	46bd      	mov	sp, r7
@@ -3282,22 +3313,35 @@ __STATIC_FORCEINLINE void __set_PRIMASK(uint32_t priMask)
  8001e3c:	20000334 	.word	0x20000334
 
 08001e40 <lcd_clear>:
+ * 
+ * @param data void
+ * 
+ */
+void lcd_clear (void)
+{
  8001e40:	b580      	push	{r7, lr}
  8001e42:	b082      	sub	sp, #8
  8001e44:	af00      	add	r7, sp, #0
+	lcd_send_cmd (0x00);
  8001e46:	2000      	movs	r0, #0
  8001e48:	f7ff ff9a 	bl	8001d80 <lcd_send_cmd>
+	for (int i=0; i<100; i++)
  8001e4c:	2300      	movs	r3, #0
  8001e4e:	607b      	str	r3, [r7, #4]
  8001e50:	e005      	b.n	8001e5e <lcd_clear+0x1e>
+	{
+		lcd_send_data (' ');
  8001e52:	2020      	movs	r0, #32
  8001e54:	f7ff ffc4 	bl	8001de0 <lcd_send_data>
+	for (int i=0; i<100; i++)
  8001e58:	687b      	ldr	r3, [r7, #4]
  8001e5a:	3301      	adds	r3, #1
  8001e5c:	607b      	str	r3, [r7, #4]
  8001e5e:	687b      	ldr	r3, [r7, #4]
  8001e60:	2b63      	cmp	r3, #99	@ 0x63
  8001e62:	ddf6      	ble.n	8001e52 <lcd_clear+0x12>
+	}
+}
  8001e64:	bf00      	nop
  8001e66:	bf00      	nop
  8001e68:	3708      	adds	r7, #8
@@ -3306,22 +3350,32 @@ __STATIC_FORCEINLINE void __set_PRIMASK(uint32_t priMask)
 	...
 
 08001e70 <lcd_send_cmd_half>:
+
+/* Funció auxiliar per enviar només 4 bits (un nibble) */
+static void lcd_send_cmd_half(char cmd)
+{
  8001e70:	b580      	push	{r7, lr}
  8001e72:	b086      	sub	sp, #24
  8001e74:	af02      	add	r7, sp, #8
  8001e76:	4603      	mov	r3, r0
  8001e78:	71fb      	strb	r3, [r7, #7]
+    char data_u;
+    uint8_t data_t[2];
+    data_u = (cmd & 0xF0);
  8001e7a:	79fb      	ldrb	r3, [r7, #7]
  8001e7c:	f023 030f 	bic.w	r3, r3, #15
  8001e80:	73fb      	strb	r3, [r7, #15]
+    data_t[0] = data_u | 0x0C; // en=1, rs=0, backlight=1
  8001e82:	7bfb      	ldrb	r3, [r7, #15]
  8001e84:	f043 030c 	orr.w	r3, r3, #12
  8001e88:	b2db      	uxtb	r3, r3
  8001e8a:	733b      	strb	r3, [r7, #12]
+    data_t[1] = data_u | 0x08; // en=0, rs=0, backlight=1
  8001e8c:	7bfb      	ldrb	r3, [r7, #15]
  8001e8e:	f043 0308 	orr.w	r3, r3, #8
  8001e92:	b2db      	uxtb	r3, r3
  8001e94:	737b      	strb	r3, [r7, #13]
+    HAL_I2C_Master_Transmit(&hi2c2, SLAVE_ADDRESS_LCD, (uint8_t *)data_t, 2, 100);
  8001e96:	f107 020c 	add.w	r2, r7, #12
  8001e9a:	2364      	movs	r3, #100	@ 0x64
  8001e9c:	9300      	str	r3, [sp, #0]
@@ -3329,6 +3383,7 @@ __STATIC_FORCEINLINE void __set_PRIMASK(uint32_t priMask)
  8001ea0:	214e      	movs	r1, #78	@ 0x4e
  8001ea2:	4803      	ldr	r0, [pc, #12]	@ (8001eb0 <lcd_send_cmd_half+0x40>)
  8001ea4:	f004 fbce 	bl	8006644 <HAL_I2C_Master_Transmit>
+}
  8001ea8:	bf00      	nop
  8001eaa:	3710      	adds	r7, #16
  8001eac:	46bd      	mov	sp, r7
@@ -3336,53 +3391,87 @@ __STATIC_FORCEINLINE void __set_PRIMASK(uint32_t priMask)
  8001eb0:	20000334 	.word	0x20000334
 
 08001eb4 <lcd_init>:
+
+void lcd_init(void)
+{
  8001eb4:	b580      	push	{r7, lr}
  8001eb6:	af00      	add	r7, sp, #0
+    // Esperar >40ms des de la posada en marxa de la VCC (segons datasheet HD44780)
+    HAL_Delay(50);
  8001eb8:	2032      	movs	r0, #50	@ 0x32
  8001eba:	f001 fa99 	bl	80033f0 <HAL_Delay>
+
+    // Secuència de Reset en mode 8-bits (enviant un sol nibble 0x30)
+    lcd_send_cmd_half(0x30);
  8001ebe:	2030      	movs	r0, #48	@ 0x30
  8001ec0:	f7ff ffd6 	bl	8001e70 <lcd_send_cmd_half>
+    HAL_Delay(5);
  8001ec4:	2005      	movs	r0, #5
  8001ec6:	f001 fa93 	bl	80033f0 <HAL_Delay>
+    lcd_send_cmd_half(0x30);
  8001eca:	2030      	movs	r0, #48	@ 0x30
  8001ecc:	f7ff ffd0 	bl	8001e70 <lcd_send_cmd_half>
+    HAL_Delay(1);
  8001ed0:	2001      	movs	r0, #1
  8001ed2:	f001 fa8d 	bl	80033f0 <HAL_Delay>
+    lcd_send_cmd_half(0x30);
  8001ed6:	2030      	movs	r0, #48	@ 0x30
  8001ed8:	f7ff ffca 	bl	8001e70 <lcd_send_cmd_half>
+    HAL_Delay(10);
  8001edc:	200a      	movs	r0, #10
  8001ede:	f001 fa87 	bl	80033f0 <HAL_Delay>
+
+    // Canvi definitiu a mode 4 bits
+    lcd_send_cmd_half(0x20);
  8001ee2:	2020      	movs	r0, #32
  8001ee4:	f7ff ffc4 	bl	8001e70 <lcd_send_cmd_half>
+    HAL_Delay(10);
  8001ee8:	200a      	movs	r0, #10
  8001eea:	f001 fa81 	bl	80033f0 <HAL_Delay>
+
+    // A partir d'aquí ja es poden enviar 2 nibbles per comanda
+    lcd_send_cmd(0x28); // 4-bit mode, 2/4 línies, matriu 5x8
  8001eee:	2028      	movs	r0, #40	@ 0x28
  8001ef0:	f7ff ff46 	bl	8001d80 <lcd_send_cmd>
+    HAL_Delay(1);
  8001ef4:	2001      	movs	r0, #1
  8001ef6:	f001 fa7b 	bl	80033f0 <HAL_Delay>
+    lcd_send_cmd(0x08); // Display OFF
  8001efa:	2008      	movs	r0, #8
  8001efc:	f7ff ff40 	bl	8001d80 <lcd_send_cmd>
+    HAL_Delay(1);
  8001f00:	2001      	movs	r0, #1
  8001f02:	f001 fa75 	bl	80033f0 <HAL_Delay>
+    lcd_clear();        // Display Clear
  8001f06:	f7ff ff9b 	bl	8001e40 <lcd_clear>
+    HAL_Delay(2);
  8001f0a:	2002      	movs	r0, #2
  8001f0c:	f001 fa70 	bl	80033f0 <HAL_Delay>
+    lcd_send_cmd(0x06); // Entry mode set (incrementa cursor)
  8001f10:	2006      	movs	r0, #6
  8001f12:	f7ff ff35 	bl	8001d80 <lcd_send_cmd>
+    HAL_Delay(1);
  8001f16:	2001      	movs	r0, #1
  8001f18:	f001 fa6a 	bl	80033f0 <HAL_Delay>
+    lcd_send_cmd(0x0C); // Display ON, Cursor OFF, Blink OFF
  8001f1c:	200c      	movs	r0, #12
  8001f1e:	f7ff ff2f 	bl	8001d80 <lcd_send_cmd>
+    HAL_Delay(1);
  8001f22:	2001      	movs	r0, #1
  8001f24:	f001 fa64 	bl	80033f0 <HAL_Delay>
+}
  8001f28:	bf00      	nop
  8001f2a:	bd80      	pop	{r7, pc}
 
 08001f2c <lcd_send_string>:
+
+void lcd_send_string (char *str)
+{
  8001f2c:	b580      	push	{r7, lr}
  8001f2e:	b082      	sub	sp, #8
  8001f30:	af00      	add	r7, sp, #0
  8001f32:	6078      	str	r0, [r7, #4]
+	while (*str) lcd_send_data (*str++);
  8001f34:	e006      	b.n	8001f44 <lcd_send_string+0x18>
  8001f36:	687b      	ldr	r3, [r7, #4]
  8001f38:	1c5a      	adds	r2, r3, #1
@@ -3394,6 +3483,7 @@ __STATIC_FORCEINLINE void __set_PRIMASK(uint32_t priMask)
  8001f46:	781b      	ldrb	r3, [r3, #0]
  8001f48:	2b00      	cmp	r3, #0
  8001f4a:	d1f4      	bne.n	8001f36 <lcd_send_string+0xa>
+}
  8001f4c:	bf00      	nop
  8001f4e:	bf00      	nop
  8001f50:	3708      	adds	r7, #8
@@ -3549,13 +3639,13 @@ int main(void)
  8002024:	f7fe ffb0 	bl	8000f88 <CAN_Msg_Maker>
 
 
-	  if((HAL_GetTick() - LastCANSendTime) >= 10)
+	  if((HAL_GetTick() - LastCANSendTime) >= 100)
  8002028:	f001 f9d6 	bl	80033d8 <HAL_GetTick>
  800202c:	4602      	mov	r2, r0
  800202e:	4b26      	ldr	r3, [pc, #152]	@ (80020c8 <main+0x170>)
  8002030:	681b      	ldr	r3, [r3, #0]
  8002032:	1ad3      	subs	r3, r2, r3
- 8002034:	2b09      	cmp	r3, #9
+ 8002034:	2b63      	cmp	r3, #99	@ 0x63
  8002036:	d928      	bls.n	800208a <main+0x132>
 	  	  {
 		  	  CAN_Send(&hfdcan1, 0x100, Msg1, 8);
@@ -6450,51 +6540,82 @@ void EXTI15_10_IRQHandler(void)
  800310a:	bd80      	pop	{r7, pc}
 
 0800310c <_getpid>:
+void initialise_monitor_handles()
+{
+}
+
+int _getpid(void)
+{
  800310c:	b480      	push	{r7}
  800310e:	af00      	add	r7, sp, #0
+  return 1;
  8003110:	2301      	movs	r3, #1
+}
  8003112:	4618      	mov	r0, r3
  8003114:	46bd      	mov	sp, r7
  8003116:	f85d 7b04 	ldr.w	r7, [sp], #4
  800311a:	4770      	bx	lr
 
 0800311c <_kill>:
+
+int _kill(int pid, int sig)
+{
  800311c:	b580      	push	{r7, lr}
  800311e:	b082      	sub	sp, #8
  8003120:	af00      	add	r7, sp, #0
  8003122:	6078      	str	r0, [r7, #4]
  8003124:	6039      	str	r1, [r7, #0]
+  (void)pid;
+  (void)sig;
+  errno = EINVAL;
  8003126:	f006 faa7 	bl	8009678 <__errno>
  800312a:	4603      	mov	r3, r0
  800312c:	2216      	movs	r2, #22
  800312e:	601a      	str	r2, [r3, #0]
+  return -1;
  8003130:	f04f 33ff 	mov.w	r3, #4294967295
+}
  8003134:	4618      	mov	r0, r3
  8003136:	3708      	adds	r7, #8
  8003138:	46bd      	mov	sp, r7
  800313a:	bd80      	pop	{r7, pc}
 
 0800313c <_exit>:
+
+void _exit (int status)
+{
  800313c:	b580      	push	{r7, lr}
  800313e:	b082      	sub	sp, #8
  8003140:	af00      	add	r7, sp, #0
  8003142:	6078      	str	r0, [r7, #4]
+  _kill(status, -1);
  8003144:	f04f 31ff 	mov.w	r1, #4294967295
  8003148:	6878      	ldr	r0, [r7, #4]
  800314a:	f7ff ffe7 	bl	800311c <_kill>
+  while (1) {}    /* Make sure we hang here */
  800314e:	bf00      	nop
  8003150:	e7fd      	b.n	800314e <_exit+0x12>
 
 08003152 <_read>:
+}
+
+__attribute__((weak)) int _read(int file, char *ptr, int len)
+{
  8003152:	b580      	push	{r7, lr}
  8003154:	b086      	sub	sp, #24
  8003156:	af00      	add	r7, sp, #0
  8003158:	60f8      	str	r0, [r7, #12]
  800315a:	60b9      	str	r1, [r7, #8]
  800315c:	607a      	str	r2, [r7, #4]
+  (void)file;
+  int DataIdx;
+
+  for (DataIdx = 0; DataIdx < len; DataIdx++)
  800315e:	2300      	movs	r3, #0
  8003160:	617b      	str	r3, [r7, #20]
  8003162:	e00a      	b.n	800317a <_read+0x28>
+  {
+    *ptr++ = __io_getchar();
  8003164:	f3af 8000 	nop.w
  8003168:	4601      	mov	r1, r0
  800316a:	68bb      	ldr	r3, [r7, #8]
@@ -6502,6 +6623,7 @@ void EXTI15_10_IRQHandler(void)
  800316e:	60ba      	str	r2, [r7, #8]
  8003170:	b2ca      	uxtb	r2, r1
  8003172:	701a      	strb	r2, [r3, #0]
+  for (DataIdx = 0; DataIdx < len; DataIdx++)
  8003174:	697b      	ldr	r3, [r7, #20]
  8003176:	3301      	adds	r3, #1
  8003178:	617b      	str	r3, [r7, #20]
@@ -6509,28 +6631,42 @@ void EXTI15_10_IRQHandler(void)
  800317c:	687b      	ldr	r3, [r7, #4]
  800317e:	429a      	cmp	r2, r3
  8003180:	dbf0      	blt.n	8003164 <_read+0x12>
+  }
+
+  return len;
  8003182:	687b      	ldr	r3, [r7, #4]
+}
  8003184:	4618      	mov	r0, r3
  8003186:	3718      	adds	r7, #24
  8003188:	46bd      	mov	sp, r7
  800318a:	bd80      	pop	{r7, pc}
 
 0800318c <_write>:
+
+__attribute__((weak)) int _write(int file, char *ptr, int len)
+{
  800318c:	b580      	push	{r7, lr}
  800318e:	b086      	sub	sp, #24
  8003190:	af00      	add	r7, sp, #0
  8003192:	60f8      	str	r0, [r7, #12]
  8003194:	60b9      	str	r1, [r7, #8]
  8003196:	607a      	str	r2, [r7, #4]
+  (void)file;
+  int DataIdx;
+
+  for (DataIdx = 0; DataIdx < len; DataIdx++)
  8003198:	2300      	movs	r3, #0
  800319a:	617b      	str	r3, [r7, #20]
  800319c:	e009      	b.n	80031b2 <_write+0x26>
+  {
+    __io_putchar(*ptr++);
  800319e:	68bb      	ldr	r3, [r7, #8]
  80031a0:	1c5a      	adds	r2, r3, #1
  80031a2:	60ba      	str	r2, [r7, #8]
  80031a4:	781b      	ldrb	r3, [r3, #0]
  80031a6:	4618      	mov	r0, r3
  80031a8:	f3af 8000 	nop.w
+  for (DataIdx = 0; DataIdx < len; DataIdx++)
  80031ac:	697b      	ldr	r3, [r7, #20]
  80031ae:	3301      	adds	r3, #1
  80031b0:	617b      	str	r3, [r7, #20]
@@ -6538,18 +6674,27 @@ void EXTI15_10_IRQHandler(void)
  80031b4:	687b      	ldr	r3, [r7, #4]
  80031b6:	429a      	cmp	r2, r3
  80031b8:	dbf1      	blt.n	800319e <_write+0x12>
+  }
+  return len;
  80031ba:	687b      	ldr	r3, [r7, #4]
+}
  80031bc:	4618      	mov	r0, r3
  80031be:	3718      	adds	r7, #24
  80031c0:	46bd      	mov	sp, r7
  80031c2:	bd80      	pop	{r7, pc}
 
 080031c4 <_close>:
+
+int _close(int file)
+{
  80031c4:	b480      	push	{r7}
  80031c6:	b083      	sub	sp, #12
  80031c8:	af00      	add	r7, sp, #0
  80031ca:	6078      	str	r0, [r7, #4]
+  (void)file;
+  return -1;
  80031cc:	f04f 33ff 	mov.w	r3, #4294967295
+}
  80031d0:	4618      	mov	r0, r3
  80031d2:	370c      	adds	r7, #12
  80031d4:	46bd      	mov	sp, r7
@@ -6557,15 +6702,23 @@ void EXTI15_10_IRQHandler(void)
  80031da:	4770      	bx	lr
 
 080031dc <_fstat>:
+
+
+int _fstat(int file, struct stat *st)
+{
  80031dc:	b480      	push	{r7}
  80031de:	b083      	sub	sp, #12
  80031e0:	af00      	add	r7, sp, #0
  80031e2:	6078      	str	r0, [r7, #4]
  80031e4:	6039      	str	r1, [r7, #0]
+  (void)file;
+  st->st_mode = S_IFCHR;
  80031e6:	683b      	ldr	r3, [r7, #0]
  80031e8:	f44f 5200 	mov.w	r2, #8192	@ 0x2000
  80031ec:	605a      	str	r2, [r3, #4]
+  return 0;
  80031ee:	2300      	movs	r3, #0
+}
  80031f0:	4618      	mov	r0, r3
  80031f2:	370c      	adds	r7, #12
  80031f4:	46bd      	mov	sp, r7
@@ -6573,11 +6726,17 @@ void EXTI15_10_IRQHandler(void)
  80031fa:	4770      	bx	lr
 
 080031fc <_isatty>:
+
+int _isatty(int file)
+{
  80031fc:	b480      	push	{r7}
  80031fe:	b083      	sub	sp, #12
  8003200:	af00      	add	r7, sp, #0
  8003202:	6078      	str	r0, [r7, #4]
+  (void)file;
+  return 1;
  8003204:	2301      	movs	r3, #1
+}
  8003206:	4618      	mov	r0, r3
  8003208:	370c      	adds	r7, #12
  800320a:	46bd      	mov	sp, r7
@@ -6585,13 +6744,21 @@ void EXTI15_10_IRQHandler(void)
  8003210:	4770      	bx	lr
 
 08003212 <_lseek>:
+
+int _lseek(int file, int ptr, int dir)
+{
  8003212:	b480      	push	{r7}
  8003214:	b085      	sub	sp, #20
  8003216:	af00      	add	r7, sp, #0
  8003218:	60f8      	str	r0, [r7, #12]
  800321a:	60b9      	str	r1, [r7, #8]
  800321c:	607a      	str	r2, [r7, #4]
+  (void)file;
+  (void)ptr;
+  (void)dir;
+  return 0;
  800321e:	2300      	movs	r3, #0
+}
  8003220:	4618      	mov	r0, r3
  8003222:	3714      	adds	r7, #20
  8003224:	46bd      	mov	sp, r7
@@ -6599,23 +6766,44 @@ void EXTI15_10_IRQHandler(void)
  800322a:	4770      	bx	lr
 
 0800322c <_sbrk>:
+ *
+ * @param incr Memory size
+ * @return Pointer to allocated memory
+ */
+void *_sbrk(ptrdiff_t incr)
+{
  800322c:	b580      	push	{r7, lr}
  800322e:	b086      	sub	sp, #24
  8003230:	af00      	add	r7, sp, #0
  8003232:	6078      	str	r0, [r7, #4]
+  extern uint8_t _end; /* Symbol defined in the linker script */
+  extern uint8_t _estack; /* Symbol defined in the linker script */
+  extern uint32_t _Min_Stack_Size; /* Symbol defined in the linker script */
+  const uint32_t stack_limit = (uint32_t)&_estack - (uint32_t)&_Min_Stack_Size;
  8003234:	4a14      	ldr	r2, [pc, #80]	@ (8003288 <_sbrk+0x5c>)
  8003236:	4b15      	ldr	r3, [pc, #84]	@ (800328c <_sbrk+0x60>)
  8003238:	1ad3      	subs	r3, r2, r3
  800323a:	617b      	str	r3, [r7, #20]
+  const uint8_t *max_heap = (uint8_t *)stack_limit;
  800323c:	697b      	ldr	r3, [r7, #20]
  800323e:	613b      	str	r3, [r7, #16]
+  uint8_t *prev_heap_end;
+
+  /* Initialize heap end at first call */
+  if (NULL == __sbrk_heap_end)
  8003240:	4b13      	ldr	r3, [pc, #76]	@ (8003290 <_sbrk+0x64>)
  8003242:	681b      	ldr	r3, [r3, #0]
  8003244:	2b00      	cmp	r3, #0
  8003246:	d102      	bne.n	800324e <_sbrk+0x22>
+  {
+    __sbrk_heap_end = &_end;
  8003248:	4b11      	ldr	r3, [pc, #68]	@ (8003290 <_sbrk+0x64>)
  800324a:	4a12      	ldr	r2, [pc, #72]	@ (8003294 <_sbrk+0x68>)
  800324c:	601a      	str	r2, [r3, #0]
+  }
+
+  /* Protect heap from growing into the reserved MSP stack */
+  if (__sbrk_heap_end + incr > max_heap)
  800324e:	4b10      	ldr	r3, [pc, #64]	@ (8003290 <_sbrk+0x64>)
  8003250:	681a      	ldr	r2, [r3, #0]
  8003252:	687b      	ldr	r3, [r7, #4]
@@ -6623,22 +6811,32 @@ void EXTI15_10_IRQHandler(void)
  8003256:	693a      	ldr	r2, [r7, #16]
  8003258:	429a      	cmp	r2, r3
  800325a:	d207      	bcs.n	800326c <_sbrk+0x40>
+  {
+    errno = ENOMEM;
  800325c:	f006 fa0c 	bl	8009678 <__errno>
  8003260:	4603      	mov	r3, r0
  8003262:	220c      	movs	r2, #12
  8003264:	601a      	str	r2, [r3, #0]
+    return (void *)-1;
  8003266:	f04f 33ff 	mov.w	r3, #4294967295
  800326a:	e009      	b.n	8003280 <_sbrk+0x54>
+  }
+
+  prev_heap_end = __sbrk_heap_end;
  800326c:	4b08      	ldr	r3, [pc, #32]	@ (8003290 <_sbrk+0x64>)
  800326e:	681b      	ldr	r3, [r3, #0]
  8003270:	60fb      	str	r3, [r7, #12]
+  __sbrk_heap_end += incr;
  8003272:	4b07      	ldr	r3, [pc, #28]	@ (8003290 <_sbrk+0x64>)
  8003274:	681a      	ldr	r2, [r3, #0]
  8003276:	687b      	ldr	r3, [r7, #4]
  8003278:	4413      	add	r3, r2
  800327a:	4a05      	ldr	r2, [pc, #20]	@ (8003290 <_sbrk+0x64>)
  800327c:	6013      	str	r3, [r2, #0]
+
+  return (void *)prev_heap_end;
  800327e:	68fb      	ldr	r3, [r7, #12]
+}
  8003280:	4618      	mov	r0, r3
  8003282:	3718      	adds	r7, #24
  8003284:	46bd      	mov	sp, r7
@@ -6649,13 +6847,28 @@ void EXTI15_10_IRQHandler(void)
  8003294:	20000788 	.word	0x20000788
 
 08003298 <SystemInit>:
+  * @param  None
+  * @retval None
+  */
+
+void SystemInit(void)
+{
  8003298:	b480      	push	{r7}
  800329a:	af00      	add	r7, sp, #0
+  /* FPU settings ------------------------------------------------------------*/
+  #if (__FPU_PRESENT == 1) && (__FPU_USED == 1)
+    SCB->CPACR |= ((3UL << (10*2))|(3UL << (11*2)));  /* set CP10 and CP11 Full Access */
  800329c:	4b06      	ldr	r3, [pc, #24]	@ (80032b8 <SystemInit+0x20>)
  800329e:	f8d3 3088 	ldr.w	r3, [r3, #136]	@ 0x88
  80032a2:	4a05      	ldr	r2, [pc, #20]	@ (80032b8 <SystemInit+0x20>)
  80032a4:	f443 0370 	orr.w	r3, r3, #15728640	@ 0xf00000
  80032a8:	f8c2 3088 	str.w	r3, [r2, #136]	@ 0x88
+
+  /* Configure the Vector Table location add offset address ------------------*/
+#if defined(USER_VECT_TAB_ADDRESS)
+  SCB->VTOR = VECT_TAB_BASE_ADDRESS | VECT_TAB_OFFSET; /* Vector Table Relocation in Internal SRAM */
+#endif /* USER_VECT_TAB_ADDRESS */
+}
  80032ac:	bf00      	nop
  80032ae:	46bd      	mov	sp, r7
  80032b0:	f85d 7b04 	ldr.w	r7, [sp], #4
@@ -6664,49 +6877,110 @@ void EXTI15_10_IRQHandler(void)
  80032b8:	e000ed00 	.word	0xe000ed00
 
 080032bc <Reset_Handler>:
+    .section	.text.Reset_Handler
+	.weak	Reset_Handler
+	.type	Reset_Handler, %function
+Reset_Handler:
+
+    ldr   r0, =_estack
  80032bc:	480d      	ldr	r0, [pc, #52]	@ (80032f4 <LoopForever+0x2>)
+  mov   sp, r0          /* set stack pointer */
  80032be:	4685      	mov	sp, r0
+
+/* Call the clock system initialization function.*/
+    bl  SystemInit
  80032c0:	f7ff ffea 	bl	8003298 <SystemInit>
+
+/* Copy the data segment initializers from flash to SRAM */
+  ldr r0, =_sdata
  80032c4:	480c      	ldr	r0, [pc, #48]	@ (80032f8 <LoopForever+0x6>)
+  ldr r1, =_edata
  80032c6:	490d      	ldr	r1, [pc, #52]	@ (80032fc <LoopForever+0xa>)
+  ldr r2, =_sidata
  80032c8:	4a0d      	ldr	r2, [pc, #52]	@ (8003300 <LoopForever+0xe>)
+  movs r3, #0
  80032ca:	2300      	movs	r3, #0
+  b	LoopCopyDataInit
  80032cc:	e002      	b.n	80032d4 <LoopCopyDataInit>
 
 080032ce <CopyDataInit>:
+
+CopyDataInit:
+  ldr r4, [r2, r3]
  80032ce:	58d4      	ldr	r4, [r2, r3]
+  str r4, [r0, r3]
  80032d0:	50c4      	str	r4, [r0, r3]
+  adds r3, r3, #4
  80032d2:	3304      	adds	r3, #4
 
 080032d4 <LoopCopyDataInit>:
+
+LoopCopyDataInit:
+  adds r4, r0, r3
  80032d4:	18c4      	adds	r4, r0, r3
+  cmp r4, r1
  80032d6:	428c      	cmp	r4, r1
+  bcc CopyDataInit
  80032d8:	d3f9      	bcc.n	80032ce <CopyDataInit>
+  
+/* Zero fill the bss segment. */
+  ldr r2, =_sbss
  80032da:	4a0a      	ldr	r2, [pc, #40]	@ (8003304 <LoopForever+0x12>)
+  ldr r4, =_ebss
  80032dc:	4c0a      	ldr	r4, [pc, #40]	@ (8003308 <LoopForever+0x16>)
+  movs r3, #0
  80032de:	2300      	movs	r3, #0
+  b LoopFillZerobss
  80032e0:	e001      	b.n	80032e6 <LoopFillZerobss>
 
 080032e2 <FillZerobss>:
+
+FillZerobss:
+  str  r3, [r2]
  80032e2:	6013      	str	r3, [r2, #0]
+  adds r2, r2, #4
  80032e4:	3204      	adds	r2, #4
 
 080032e6 <LoopFillZerobss>:
+
+LoopFillZerobss:
+  cmp r2, r4
  80032e6:	42a2      	cmp	r2, r4
+  bcc FillZerobss
  80032e8:	d3fb      	bcc.n	80032e2 <FillZerobss>
+
+/* Call static constructors */
+    bl __libc_init_array
  80032ea:	f006 f9cb 	bl	8009684 <__libc_init_array>
+/* Call the application's entry point.*/
+	bl	main
  80032ee:	f7fe fe33 	bl	8001f58 <main>
 
 080032f2 <LoopForever>:
+
+LoopForever:
+    b LoopForever
  80032f2:	e7fe      	b.n	80032f2 <LoopForever>
+    ldr   r0, =_estack
  80032f4:	20020000 	.word	0x20020000
+  ldr r0, =_sdata
  80032f8:	20000000 	.word	0x20000000
+  ldr r1, =_edata
  80032fc:	200001d8 	.word	0x200001d8
+  ldr r2, =_sidata
  8003300:	0800bcbc 	.word	0x0800bcbc
+  ldr r2, =_sbss
  8003304:	200001d8 	.word	0x200001d8
+  ldr r4, =_ebss
  8003308:	20000788 	.word	0x20000788
 
 0800330c <ADC1_2_IRQHandler>:
+ * @retval : None
+*/
+    .section	.text.Default_Handler,"ax",%progbits
+Default_Handler:
+Infinite_Loop:
+	b	Infinite_Loop
  800330c:	e7fe      	b.n	800330c <ADC1_2_IRQHandler>
 
 0800330e <HAL_Init>:
