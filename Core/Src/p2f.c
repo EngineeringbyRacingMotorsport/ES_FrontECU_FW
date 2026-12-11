@@ -3,7 +3,9 @@
 #include <string.h>
 #include "i2c-lcd.h"
 
-static uint8_t  switch_state_r = 0;                     // Estat en el que es troba el r2d
+#define DISPLAY_ROW_PERIOD_MS 70   // 3 files -> pantalla completa cada ~210 ms
+
+static uint8_t  switch_state_r = 0;                    // Estat en el que es troba el r2d
 static uint32_t temp_R2D = 0;
 
 void PLC(volatile DICCP_t *DICCP)
@@ -168,51 +170,64 @@ void Display(volatile DICCF_t *DICCF, volatile DICCP_t *DICCP){
         blink_timer = HAL_GetTick();
     }
 
-    // ---------------- FILA 0 ----------------
-    lcd_send_cmd(0x80 | 0x00);
-    sprintf(buffer, "B%02uC", DICCP->BpANLmaxt);
-    lcd_send_string(buffer);
+    // El latch d'APPS s'avalua a cada passada, encara que la pantalla no es refresqui
+    uint8_t apps_latched = (DICCP->FpERRapps == 0 && (latch_start_time = HAL_GetTick(), 1)) ||
+                           ((HAL_GetTick() - latch_start_time) < 4000);
 
-    lcd_send_cmd(0x80 | (0x00 + 5));
-    sprintf(buffer, "%03ukm/h", DICCP->FpANLNspeed);
-    lcd_send_string(buffer);
+    // L'I2C és bloquejant: escrivim una sola fila cada DISPLAY_ROW_PERIOD_MS perquè
+    // APPS/R2D/CAN no esperin la pantalla (pantalla completa cada ~200 ms)
+    static uint32_t last_row_time = 0;
+    static uint8_t  row = 0;
 
-    lcd_send_cmd(0x80 | (0x00 + 14));
-    sprintf(buffer, "%05.2fV", DICCP->FpANLlv*0.2f);
-    lcd_send_string(buffer);
+    if ((HAL_GetTick() - last_row_time) < DISPLAY_ROW_PERIOD_MS) return;
+    last_row_time = HAL_GetTick();
 
+    lcd_recover();
 
-    // ---------------- FILA 1 ----------------
-    lcd_send_cmd(0x80 | 0x40);
-    sprintf(buffer, "I%02uC", DICCP->IpANLmaxt);
-    lcd_send_string(buffer);
-
-    lcd_send_cmd(0x80 | (0x40 + 5));
-    sprintf(buffer, "%3uA", DICCP->BpANLbatc);
-    lcd_send_string(buffer);
-
-
-    if ((DICCP->FpERRapps == 0 && (latch_start_time = HAL_GetTick(), 1)) ||
-        ((HAL_GetTick() - latch_start_time) < 4000))
+    switch (row)
     {
+    case 0:
+        // ---------------- FILA 0 ----------------
+        lcd_send_cmd(0x80 | 0x00);
+        sprintf(buffer, "B%02uC", DICCP->BpANLmaxt);
+        lcd_send_string(buffer);
+
+        lcd_send_cmd(0x80 | (0x00 + 5));
+        sprintf(buffer, "%03ukm/h", DICCP->FpANLNspeed);
+        lcd_send_string(buffer);
+
+        lcd_send_cmd(0x80 | (0x00 + 14));
+        sprintf(buffer, "%05.2fV", DICCP->FpANLlv*0.2f);
+        lcd_send_string(buffer);
+        break;
+
+    case 1:
+        // ---------------- FILA 1 ----------------
+        lcd_send_cmd(0x80 | 0x40);
+        sprintf(buffer, "I%02uC", DICCP->IpANLmaxt);
+        lcd_send_string(buffer);
+
+        lcd_send_cmd(0x80 | (0x40 + 5));
+        sprintf(buffer, "%3uA", DICCP->BpANLbatc);
+        lcd_send_string(buffer);
+
         lcd_send_cmd(0x80 | (0x40 + 17));
-        lcd_send_string("APP");
-    }
-    else
-    {
         // Quan es superin els 4 segons de l'error, esborrem escrivint espais
-        lcd_send_cmd(0x80 | (0x40 + 17));
-        lcd_send_string("   ");
+        lcd_send_string(apps_latched ? "APP" : "   ");
+        break;
+
+    default:
+        // ---------------- FILA 2 ----------------
+        lcd_send_cmd(0x80 | 0x14);
+        sprintf(buffer, "M%02uC", DICCP->MpANLmaxt);
+        lcd_send_string(buffer);
+
+        lcd_send_cmd(0x80 | (0x14 + 7));
+        sprintf(buffer, "%uV", DICCP->BpANLbatv);
+        lcd_send_string(buffer);
+        break;
     }
-
-    // ---------------- FILA 2 ----------------
-    lcd_send_cmd(0x80 | 0x14);
-    sprintf(buffer, "M%02uC", DICCP->MpANLmaxt);
-    lcd_send_string(buffer);
-
-    lcd_send_cmd(0x80 | (0x14 + 7));
-    sprintf(buffer, "%uV", DICCP->BpANLbatv);
-    lcd_send_string(buffer);
+    row = (row + 1) % 3;
 
     // ---------------- FILA 3 (INDICADOR TEMPERATURA BATERIA) ----------------
     uint8_t temp = DICCP->BpANLmaxt;

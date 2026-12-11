@@ -19,4 +19,6 @@ void lcd_send_data (char data);  // send data to the lcd
 void lcd_send_string (char *str);  // send string to the lcd
 
 void lcd_clear (void);
+
+void lcd_recover (void);  // re-init the lcd after an I2C error, at most once per second
 #endif /* INC_I2C_LCD_H_ */
