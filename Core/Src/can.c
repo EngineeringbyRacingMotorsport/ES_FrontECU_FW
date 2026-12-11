@@ -112,9 +112,9 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
             {
             	DICCP.ApTHRhv = (RxData[0] & 0x01);
             }
-            if(RxHeader.Identifier == 0x600)
+            if(RxHeader.Identifier == 0x600 && RxHeader.RxFrameType == FDCAN_DATA_FRAME && RxHeader.DataLength >= FDCAN_DLC_BYTES_1)
             {
-            	DICCP.SpSDCbms = (RxData[0] & 0x01)>>5;
+            	DICCP.SpSDCbms = (RxData[0] >> 5) & 0x01;   // SDCreset l'envia al bit 5 del byte 0
             }
             if(RxHeader.Identifier == 0x560)
             {
