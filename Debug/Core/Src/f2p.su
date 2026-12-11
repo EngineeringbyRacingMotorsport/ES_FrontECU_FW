@@ -1,6 +1,0 @@
-../Core/Src/f2p.c:27:6:DMA2DICCF	16	static
-../Core/Src/f2p.c:33:6:DIG2DICCF	16	static
-../Core/Src/f2p.c:41:6:DICCF2DICCP	16	static
-../Core/Src/f2p.c:71:6:HAL_GPIO_EXTI_Callback	16	static
-../Core/Src/f2p.c:83:6:Get_Speed	128	static
-../Core/Src/f2p.c:110:6:get_vehicle_phase	40	static,ignoring_inline_asm
