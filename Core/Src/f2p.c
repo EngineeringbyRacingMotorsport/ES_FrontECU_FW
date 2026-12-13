@@ -25,9 +25,9 @@ volatile uint32_t t_time = 0;
 #define FACTOR_SPEED_KMH    ((WHEEL_PERIMETER_M / (float)TEETH_COUNT) * TIMER_FREQ_HZ * 36.0f)
 
 void DMA2DICCF(volatile DICCF_t *DICCF, volatile uint32_t *buffer) {
-		DICCF->FfANLRpot=buffer[2]&0xFFF;
+		DICCF->FfANLRpot=buffer[0]&0xFFF;
 		DICCF->FfANLLpot=buffer[1]&0xFFF;
-		DICCF->FfANLbrake=buffer[0]&0xFFF;
+		DICCF->FfANLbrake=buffer[2]&0xFFF;
 }
 
 void DIG2DICCF(volatile DICCF_t *DICCF){

@@ -56,8 +56,10 @@ TIM_HandleTypeDef htim3;
 /* USER CODE BEGIN PV */
 #define ADCDMA_CH1 3
 uint32_t DICCDMA[ADCDMA_CH1] = {0};
+
 uint32_t LastCANSendTime = 0;
 uint16_t numberOfCANMessagesSent=0;
+
 #define TIMDMA_Buff 100
 static volatile uint16_t TIMDMA1[100] = {0};
 static volatile uint16_t TIMDMA3[100] = {0};
