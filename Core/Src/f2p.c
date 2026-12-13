@@ -89,7 +89,7 @@ void Get_Speed(volatile DICCP_t *DICCP){
 		uint32_t L = DICCP->FpANLLspeed;
 		uint32_t R = DICCP->FpANLRspeed;
 		uint32_t v_max = (L > R ) ? L : R;
-		uint32_t v_min = (L > R ) ? R : L;
+		//uint32_t v_min = (L > R ) ? R : L;	//No es fa servir per el moment
 
 /*CORRETGIR SEGONS AGAFEM DATES PER SABER LA DIFERENCIA ENTRE LA VELOCITAT NORMAL I LA REAL,
  CANVIAR EL FACTOR DE DIFF I MIRAR LA TENDENCIA DE LA VELOCITAT*/
