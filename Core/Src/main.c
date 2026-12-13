@@ -60,10 +60,6 @@ uint32_t DICCDMA[ADCDMA_CH1] = {0};
 uint32_t LastCANSendTime = 0;
 uint16_t numberOfCANMessagesSent=0;
 
-#define TIMDMA_Buff 100
-static volatile uint16_t TIMDMA1[100] = {0};
-static volatile uint16_t TIMDMA3[100] = {0};
-
 volatile DICCF_t DICCF = {0};
 volatile DICCP_t DICCP = {0};
 
@@ -132,9 +128,6 @@ int main(void)
   HAL_ADCEx_Calibration_Start(&hadc1, ADC_SINGLE_ENDED);
 
   HAL_ADC_Start_DMA(&hadc1, (uint32_t *)DICCDMA, 3);
-
-  HAL_TIM_IC_Start_DMA(&htim1, TIM_CHANNEL_3, (uint32_t *)TIMDMA1, 100);
-  HAL_TIM_IC_Start_DMA(&htim3, TIM_CHANNEL_1, (uint32_t *)TIMDMA3, 100);
 
   HAL_GPIO_WritePin(GPIOC, FfINTbuzz_Pin, GPIO_PIN_RESET);
 
