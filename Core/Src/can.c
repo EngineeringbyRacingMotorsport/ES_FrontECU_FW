@@ -250,11 +250,11 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
             	{
             		uint16_t raw = (uint16_t)RxData[1] | ((uint16_t)RxData[2] << 8);
 
-            		uint16_t rpmM = raw/(64/10);
+            		float rpmM = raw/6.4f;
 
-            		uint16_t rpmR = (((float)rpmM * 13.0f) / 40.0f);
+            		float rpmR = (rpmM * 13.0f) / 40.0f;
 
-            		DICCP.FpDIGvel = (uint16_t)((3/25)*3.1419f*0.231f*rpmR);
+            		DICCP.FpDIGvel = (uint16_t)((3.0f/25.0f) * 3.1416f * 0.231f * rpmR);
 
             	}
             }
