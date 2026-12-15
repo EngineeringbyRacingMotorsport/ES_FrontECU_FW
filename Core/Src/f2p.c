@@ -25,8 +25,8 @@ volatile uint32_t t_time = 0;
 #define FACTOR_SPEED_KMH    ((WHEEL_PERIMETER_M / (float)TEETH_COUNT) * TIMER_FREQ_HZ * 36.0f)
 
 void DMA2DICCF(volatile DICCF_t *DICCF, volatile uint32_t *buffer) {
-		DICCF->FfANLRpot=buffer[0]&0xFFF;
-		DICCF->FfANLLpot=buffer[1]&0xFFF;
+		DICCF->FfANLRpot=buffer[1]&0xFFF;
+		DICCF->FfANLLpot=buffer[0]&0xFFF;
 		DICCF->FfANLbrake=buffer[2]&0xFFF;
 }
 
@@ -83,17 +83,16 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_PIN)
 void Get_Speed(volatile DICCP_t *DICCP){
 
 	if((HAL_GetTick() - t_time) >= 250){
-		DICCP->FpANLLspeed = (((uint64_t)comptL*25200ULL)/(HAL_GetTick() - t_time));
-		DICCP->FpANLRspeed = (((uint64_t)comptR*25200ULL)/(HAL_GetTick() - t_time));
-		DICCP->FpANLspeed = (DICCP->FpANLRspeed+DICCP->FpANLLspeed)/200;
-		uint32_t L = DICCP->FpANLLspeed;
-		uint32_t R = DICCP->FpANLRspeed;
-		uint32_t v_max = (L > R ) ? L : R;
+		uint16_t L = (((uint64_t)comptL*25200ULL)/(HAL_GetTick() - t_time));
+		uint16_t R = (((uint64_t)comptR*25200ULL)/(HAL_GetTick() - t_time));
+		uint16_t v_max = (L > R ) ? L : R;
 		//uint32_t v_min = (L > R ) ? R : L;	//No es fa servir per el moment
-
+		DICCP->FpANLLspeed = L/100;
+		DICCP->FpANLRspeed = R/100;
+		DICCP->FpANLspeed = (DICCP->FpANLRspeed+DICCP->FpANLLspeed)/200;
 /*CORRETGIR SEGONS AGAFEM DATES PER SABER LA DIFERENCIA ENTRE LA VELOCITAT NORMAL I LA REAL,
  CANVIAR EL FACTOR DE DIFF I MIRAR LA TENDENCIA DE LA VELOCITAT*/
-		DICCP->FpANLNspeed  = (uint16_t)v_max;
+		DICCP->FpANLNspeed  = (uint16_t)v_max/100;
 
 		comptL=0;
 		comptR=0;

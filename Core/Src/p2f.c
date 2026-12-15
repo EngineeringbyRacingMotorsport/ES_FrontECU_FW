@@ -7,7 +7,8 @@
 
 static uint8_t  switch_state_r = 0;                    // Estat en el que es troba el r2d
 static uint32_t temp_R2D = 0;
-
+volatile int32_t dbg_percR, dbg_percL, dbg_diff;
+volatile uint8_t dbg_implaus, dbg_rest, dbg_fault, dbg_brake, dbg_state;
 void PLC(volatile DICCP_t *DICCP)
 {
 	if(DICCP->SpSDCbms == 1)
@@ -106,6 +107,10 @@ void APPS(volatile DICCF_t *DICCF, volatile DICCP_t *DICCP){
 		// Estats 1 i 2: el par encara està permès
 		DICCP->FpERRapps = 1;
 	}
+	dbg_percR = Perc_Pright;  dbg_percL = Perc_Pleft;  dbg_diff = diffperc;
+	dbg_implaus = implausible; dbg_rest = pedals_rest;
+	dbg_fault = sensor_fault;  dbg_brake = brake_implaus;
+	dbg_state = switch_state_a;
 }
 void R2D(volatile DICCF_t *DICCF, volatile DICCP_t *DICCP){
 	/*------------VARIABLES R2D-----------*/
@@ -258,4 +263,6 @@ void Display(volatile DICCF_t *DICCF, volatile DICCP_t *DICCP){
 		lcd_send_string(bar_buffer);
 
 }
+
+
 
