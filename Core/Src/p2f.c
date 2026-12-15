@@ -21,25 +21,24 @@ void APPS(volatile DICCF_t *DICCF, volatile DICCP_t *DICCP){
 	const int32_t Lpotmax = 2850;
 	const int32_t Rpotmin = 1600;
 	const int32_t Rpotmax = 3190;
-	const int32_t FAULT_LOW  = 200;		// ADC per sota d'aquest valor = sensor tallat o en curtcircuit (AJUSTAR amb el datasheet del pedal)
-	const int32_t FAULT_HIGH = 3900;	// ADC per sobre d'aquest valor = sensor tallat o en curtcircuit (AJUSTAR)
-	const int32_t MAX_DIFF = 10;		// % màxim de diferència entre els dos pedals
-	const int32_t PEDAL_REST = 5;		// % per sota del qual es considera el pedal deixat anar
-	const uint32_t T_IMPLAUS_MS = 100;	// ms que pot durar la diferència abans de tallar el par
-
-	const int32_t BRAKE_ON       = 300;	// ADC del fre a partir del qual es considera accionat (AJUSTAR amb el sensor real)
-	const int32_t APPS_BRAKE_MAX = 25;	// % de pedal amb fre accionat a partir del qual es talla el par
+	const int32_t FAULT_LOW  = 200;
+	const int32_t FAULT_HIGH = 3900;
+	const int32_t MAX_DIFF = 10;
+	const int32_t PEDAL_REST = 5;
+	const uint32_t T_IMPLAUS_MS = 100;
+	const int32_t BRAKE_ON       = 300;
+	const int32_t APPS_BRAKE_MAX = 25;
 
 	/*------------ESTAT (es conserva entre crides)-----------*/
-	static uint8_t  switch_state_a = 0;	// 0 = SENSE PAR (estat inicial), 1 = comprovant plausibilitat, 2 = PAR PERMÈS
-	static uint32_t APPS_temp = 0;		// Instant (ms) en què ha començat la diferència
+	static uint8_t  switch_state_a = 0;	// 0 = FALLO, 1 = comprovant plausibilitat, 2 = OK
+	static uint32_t APPS_temp = 0;
+	static uint8_t  torque_ok = 0;		// permís de PAR (més estricte que FpERRapps)
 
 	/*------------LECTURES-----------*/
 	uint32_t now = HAL_GetTick();
 	int32_t RPotX = DICCF->FfANLRpot;
 	int32_t LPotX = DICCF->FfANLLpot;
 
-	// Percentatge de cada pedal (0..100), tot en enters i sense truncar el divisor
 	int32_t Perc_Pright = ((RPotX - Rpotmin) * 100) / (Rpotmax - Rpotmin);
 	int32_t Perc_Pleft  = ((LPotX - Lpotmin) * 100) / (Lpotmax - Lpotmin);
 	if (Perc_Pright < 0)   Perc_Pright = 0;
@@ -50,42 +49,39 @@ void APPS(volatile DICCF_t *DICCF, volatile DICCP_t *DICCP){
 	int32_t diffperc = Perc_Pright - Perc_Pleft;
 	if (diffperc < 0) diffperc = -diffperc;
 
-	uint8_t sensor_fault = (RPotX < FAULT_LOW || RPotX > FAULT_HIGH || LPotX < FAULT_LOW || LPotX > FAULT_HIGH);
-	uint8_t implausible  = (diffperc > MAX_DIFF);
-	uint8_t pedals_rest  = (Perc_Pright <= PEDAL_REST && Perc_Pleft <= PEDAL_REST);
+	uint8_t sensor_fault  = (RPotX < FAULT_LOW || RPotX > FAULT_HIGH || LPotX < FAULT_LOW || LPotX > FAULT_HIGH);
+	uint8_t implausible   = (diffperc > MAX_DIFF);
+	uint8_t pedals_rest   = (Perc_Pright <= PEDAL_REST && Perc_Pleft <= PEDAL_REST);
 	uint8_t brake_implaus = (DICCF->FfANLbrake >= BRAKE_ON) && (Perc_Pright > APPS_BRAKE_MAX || Perc_Pleft > APPS_BRAKE_MAX);
 
-	/*------------MÀQUINA D'ESTATS-----------*/
+	/*------------MÀQUINA D'ESTATS (permís per al R2D)-----------*/
 	switch(switch_state_a)
 	{
-	// Sense par: només es torna a permetre si els sensors són bons, plausibles i els pedals estan deixats anar.
-	case 0:
-		if (!sensor_fault && !implausible && pedals_rest){
+	case 0:		// Fallo: se recupera en cuanto sensores bien, plausible y sin freno+pedal (NO exige pedal suelto)
+		if (!sensor_fault && !implausible && !brake_implaus){
 			switch_state_a = 2;
 		}
 		break;
 
-		// Normal: es permet el par.
 	case 2:
 		if (sensor_fault || brake_implaus){
 			switch_state_a = 0;
 		}
 		else if (implausible){
-			APPS_temp = now;		// Comença a comptar el temps de diferència
+			APPS_temp = now;
 			switch_state_a = 1;
 		}
 		break;
 
-		// Comprovant: la diferència ha de desaparèixer abans de T_IMPLAUS_MS.
 	case 1:
 		if (sensor_fault || brake_implaus){
 			switch_state_a = 0;
 		}
 		else if (!implausible){
-			switch_state_a = 2;		// Era soroll passatger
+			switch_state_a = 2;
 		}
 		else if ((now - APPS_temp) >= T_IMPLAUS_MS){
-			switch_state_a = 0;		// Diferència sostinguda: es talla el par
+			switch_state_a = 0;
 		}
 		break;
 
@@ -94,17 +90,26 @@ void APPS(volatile DICCF_t *DICCF, volatile DICCP_t *DICCP){
 		break;
 	}
 
-	/*------------SORTIDES-----------*/
-	if (switch_state_a == 0)
-	{
-		DICCP->FpERRapps = 0;
-		DICCP->FpANLRpot = 0;
-		DICCP->FpANLLpot = 0;
+	/*------------PERMÍS DE PAR (latch estricte)-----------*/
+	uint8_t r2d_active = (DICCP->FpDIGr2d == 1);	// valor de la passada anterior
+
+	if (switch_state_a == 0){
+		torque_ok = 0;				// qualsevol fallo talla el par
 	}
-	else
+	else if (!r2d_active){
+		torque_ok = pedals_rest;		// abans del R2D només s'arma amb el pedal deixat anar
+	}
+	else if (pedals_rest){
+		torque_ok = 1;				// en marxa: després d'un fallo cal deixar anar el pedal
+	}
+
+	/*------------SORTIDES-----------*/
+	DICCP->FpERRapps = (switch_state_a != 0);	// 1 = sensors OK (és el que mira R2D)
+
+	if (!(switch_state_a != 0 && torque_ok && r2d_active))
 	{
-		// Estats 1 i 2: el par encara està permès
-		DICCP->FpERRapps = 1;
+		DICCP->FpANLRpot = 0;			// sense par al motor
+		DICCP->FpANLLpot = 0;
 	}
 }
 void R2D(volatile DICCF_t *DICCF, volatile DICCP_t *DICCP){
